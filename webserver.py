@@ -105,7 +105,7 @@ class RecieverWebServer():
         if oauth is None:
             self.bot.log.debug("No code provided, ignoring")
             return web.Response(body="No code provided", status=400)
-        self.bot.log.debug(f'Oauth2 code: {oauth[:-5]}"[...]"')
+        self.bot.log.debug(f"oauth2 code: {oauth[:-5]}[...]")
 
         # Get access token
         data = {
