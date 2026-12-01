@@ -152,10 +152,11 @@ class RecieverWebServer():
             self.bot.log.debug(
                 f"Joining user {print_user(user)} ({user['id']})")
             data = {"access_token": token["access_token"]}
-            response = await self.bot.aSession.put(url, headers=headers, json=data)
-            join_json = await response.json()
-            self.bot.log.debug(join_json)
-            if join_json.get("message", None) is not None:
+            join_response = await self.bot.aSession.put(url, headers=headers, json=data)
+            # 201 means joined, 204 means already a member
+            self.bot.log.debug(f"Join request returned status code {join_response.status}")
+            join_json = await join_response.json()
+            if join_response.status not in [201, 204] and join_json.get("message", None) is not None:
                 err_code = join_json["code"]
                 error_description = join_json["message"]
                 return web.HTTPSeeOther(f"{self.bot.config['server_url']}/error?error={err_code}&error_description={error_description}")
