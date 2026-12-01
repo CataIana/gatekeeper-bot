@@ -31,13 +31,6 @@ class GatekeeperBot(commands.InteractionBot):
         self.log = logging.getLogger("Gatekeeper")
         self.log.setLevel(self.log_level)
 
-        fhandler = logging.FileHandler(
-            filename="gatekeeper.log", encoding="utf-8", mode="w+")
-        fhandler.setLevel(logging.DEBUG)
-        fhandler.setFormatter(logging.Formatter(
-            '%(asctime)s:%(levelname)s:%(name)s: %(message)s'))
-        self.log.addHandler(fhandler)
-
         chandler = logging.StreamHandler(sys.stdout)
         chandler.setLevel(self.log_level)
         chandler.setFormatter(self.format)
@@ -72,7 +65,7 @@ class GatekeeperBot(commands.InteractionBot):
         if member.guild.id != int(self.config["guild_id"]):
             return
         if not member.pending:
-            self.log.debug(f"{member} not pending on join, assigning role")
+            self.log.debug(f"{member} ({member.id}) not pending on join, assigning role")
             role = member.guild.get_role(int(self.config["role_id"]))
             if role is not None and role not in member.roles:
                 try:
@@ -84,7 +77,7 @@ class GatekeeperBot(commands.InteractionBot):
                 await self.log_authorization(member)
         else:
             # if member.id not in self.pending_users.keys():
-            self.log.debug(f"{member} is pending, not assigning role")
+            self.log.debug(f"{member} ({member.id}) is pending, not assigning role")
             self.pending_users[member.id] = time()
             await self.log_authorization(member)
 
@@ -132,11 +125,11 @@ class GatekeeperBot(commands.InteractionBot):
                 else:
                     role = guild.get_role(int(self.config["role_id"]))
                     if role is not None and role in member.roles:
-                        self.log.debug(f"{member} already is verified, removing from pending users")
+                        self.log.debug(f"{member} ({member.id}) already is verified, removing from pending users")
 
                     if not member.pending:
                         self.log.debug(
-                            f"{member} is no longer pending and is verified, assigning role")
+                            f"{member} ({member.id}) is no longer pending and is verified, assigning role")
                         try:
                             del self.pending_users[member_id]
                         except KeyError:
@@ -153,7 +146,7 @@ class GatekeeperBot(commands.InteractionBot):
         if before.id in self.pending_users.keys():
             if before.pending and not after.pending:
                 self.log.debug(
-                    f"{before} is no longer pending and is verified, assigning role")
+                    f"{before} ({before.id}) is no longer pending and is verified, assigning role")
                 await self.member_join(after)
 
     @commands.Cog.listener()

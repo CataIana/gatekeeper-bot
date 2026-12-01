@@ -10,9 +10,9 @@ if TYPE_CHECKING:
 
 def print_user(user: dict):
     if user.get('discriminator', 0) != "0":
-        return f"{user['username']}#{user['discriminator']}"
+        return f"{user['username']}#{user['discriminator']} ({user.get('id')})"
     else:
-        return f"{user['username']}"
+        return f"{user['username']} ({user.get('id')})"
 
 
 class RecieverWebServer():
@@ -28,15 +28,6 @@ class RecieverWebServer():
         #self.web_server.add_routes([web.static('/', "html")])
         self.states = {}
 
-    @staticmethod
-    def index_factory(path, filename):
-        async def static_view(request):
-            # prefix not needed
-            route = web.StaticRoute(None, '/', path)
-            request.match_info['filename'] = filename
-            return await route.handle(request)
-        return static_view
-
     async def start(self):
         runner = web.AppRunner(self.web_server)
         await runner.setup()
@@ -44,7 +35,17 @@ class RecieverWebServer():
         self.bot.log.info(f"Webserver running on localhost:{self.port}")
         return self.web_server
 
-    #Commented stuff below allows aiohttp to serve the static pages. This is slow, so we used nginx
+    # Commented stuff below allows aiohttp to serve the static pages. This is slow, so we used nginx.
+    # StaticRoute has since been removed, would need to refactor to make this work again
+
+    # @staticmethod
+    # def index_factory(path, filename):
+    #     async def static_view(request):
+    #         # prefix not needed
+    #         route = web.StaticRoute(None, '/', path)
+    #         request.match_info['filename'] = filename
+    #         return await route.handle(request)
+    #     return static_view
 
     # async def main(self, request):
     #     return web.FileResponse("html/index.html")
@@ -100,12 +101,12 @@ class RecieverWebServer():
             return web.HTTPSeeOther(f"{self.bot.config['server_url']}/error?error={err_code}&error_description={error_description}")
 
         # Get oauth code
-        if request.query.get("code", None) is None:
+        oauth = request.query.get("code", None)
+        if oauth is None:
             self.bot.log.debug("No code provided, ignoring")
             return web.Response(body="No code provided", status=400)
-        else:
-            oauth = request.query.get("code", None)
-        self.bot.log.debug(f"Oauth2 code: {oauth}")
+        self.bot.log.debug(f'Oauth2 code: {oauth[:-5]}"[...]"')
+
         # Get access token
         data = {
             "client_id": self.bot.config["client_id"],
@@ -132,7 +133,8 @@ class RecieverWebServer():
         # #Get User Information, mainly ID
         r = await self.bot.aSession.get(f"{self.discord_url}/users/@me", headers={"Authorization": f"Bearer {token['access_token']}"})
         user = await r.json()
-        self.bot.log.debug(f"User Details: {user}")
+        stripped_user = {'id': user.get('id'), 'username': user.get('username')}
+        self.bot.log.debug(f"User Details: {stripped_user}")
 
         g = self.bot.get_guild(int(self.bot.config["guild_id"]))
         if g is None:
