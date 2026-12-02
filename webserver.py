@@ -31,8 +31,9 @@ class RecieverWebServer():
     async def start(self):
         runner = web.AppRunner(self.web_server)
         await runner.setup()
-        await web.TCPSite(runner, host="localhost", port=self.port).start()
-        self.bot.log.info(f"Webserver running on localhost:{self.port}")
+        host = 'localhost'
+        await web.TCPSite(runner, host=host, port=self.port).start()
+        self.bot.log.info(f"Webserver running on {host}:{self.port}")
         return self.web_server
 
     # Commented stuff below allows aiohttp to serve the static pages. This is slow, so we used nginx.
@@ -62,7 +63,7 @@ class RecieverWebServer():
 
     async def authorize(self, request: web.Request):
         await self.bot.wait_until_ready()
-
+        
         #Check if user needs to be redirected so a code can be aquired
         if request.query.get("code-required", "false") == "true":
             self.bot.log.debug(request)
@@ -74,7 +75,7 @@ class RecieverWebServer():
             self.states[state_cookie] = time()
             url = f"https://discord.com/oauth2/authorize?client_id={self.bot.config['client_id']}&redirect_uri={self.bot.config['server_url']}/authorize&response_type=code&scope={scopes}&state={state_cookie}"
             redirect = web.HTTPSeeOther(url)
-            redirect.set_cookie(name="state", value=state_cookie, expires=600)
+            redirect.set_cookie(name="state", value=state_cookie, max_age=600)
             self.bot.log.debug(f"Set cookie with state value {state_cookie}")
             return redirect
 
